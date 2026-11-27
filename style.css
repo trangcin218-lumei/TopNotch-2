@@ -93,3 +93,4 @@ table th{background:#d9ecff;color:var(--navy)}tr:nth-child(even) td{background:#
 .q label:hover{border-color:var(--blue);background:#f5faff}
 .auth{border:3px solid #fff;box-shadow:0 8px 24px rgba(47,127,209,.15)}
 @media (prefers-reduced-motion:reduce){#nav a:hover,.card:hover{transform:none}}
+.tag{font-size:.7rem;font-weight:700;background:#d9f5e5;color:#1f6b46;border-radius:99px;padding:1px 8px;vertical-align:middle}

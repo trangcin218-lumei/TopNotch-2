@@ -5,6 +5,7 @@ const ymd=d=>d.toLocaleDateString('en-CA');
 let user=ls.get('tn_session',null);const GUEST='__guest__',nm=()=>user===GUEST?'friend':user;
 const E={'':'🏠',vocab:'📖',grammar:'🧩',speaking:'💬',writing:'✏️',practice:'⭐',progress:'🌱'};
 const POS={n:'noun',v:'verb',adj:'adjective',vphr:'verb phrase',nphr:'noun phrase',exp:'expression',idiom:'idiom'};
+U.forEach(u=>{u.core=u.v.length;(window.VX?.[u.n]||[]).forEach(s=>{const [w,vi,ipa,pos]=s.split('|');u.v.push([w,vi]);PH[w]=ipa+'|'+pos})});
 const gq=u=>[...u.g.q.map(q=>{const o=q[1].split('|');return{q:q[0],o,a:o[q[2]]}}),...PQ[u.n].map(q=>{const o=q[1].split('|');return{q:q[0],o,a:o[0]}})];
 const load=()=>ls.get('tn_data_'+user,{});
 function save(d,active=true){if(active){d.days=d.days||[];const t=ymd(new Date());if(!d.days.includes(t))d.days.push(t)}ls.set('tn_data_'+user,d)}
@@ -67,18 +68,18 @@ function unitList(k){
 const head=(u,k)=>`<p><a href="#/${k}">&larr; All units</a></p><h1>Unit ${u.n}: ${esc(u.t)}</h1><p class="sub">${esc(u.vi)}</p>`;
 // ---- từ vựng
 function vocab(u){
-  let order=[...u.v.keys()],i=0,mode='card',az=false;const el=app;
+  let order=[...u.v.keys()],i=0,mode='card',az=false,flt='all';const el=app;
   const known=()=>load().known?.[u.n]||[],setK=a=>{const d=load();(d.known=d.known||{})[u.n]=a;save(d)};
   const bar2=()=>`<div class="row">${[['card','Flashcards'],['type','Type the word'],['list','Word list']].map(([k,l])=>`<button data-m="${k}" class="${mode==k?'primary':''}">${l}</button>`).join('')}</div>`;
   function draw(){
     let body;const w=u.v[order[i]];
-    if(mode=='list'){const rows=u.v.map((w,j)=>[w,j]);if(az)rows.sort((x,y)=>x[0][0].replace(/^(a|an) /,'').localeCompare(y[0][0].replace(/^(a|an) /,'')));
-      body=`<div class="row"><button id="az">${az?'Book order':'Sort A–Z'}</button><span class="sub">${u.v.length} words and phrases</span></div><div style="overflow-x:auto"><table class="wl"><tr><th>#</th><th>Word / phrase</th><th>Phonetics</th><th>Part of speech</th><th>Vietnamese</th><th><span class="sr">Listen</span></th></tr>${rows.map(([w,j],n)=>{const p=(PH[w[0]]||'|').split('|');return `<tr><td>${n+1}</td><td><b>${esc(w[0])}</b></td><td class="ipa">${esc(p[0])}</td><td>${POS[p[1]]||''}</td><td>${esc(w[1])}</td><td><button data-sp="${j}" aria-label="Listen to ${esc(w[0])}">🔊</button></td></tr>`}).join('')}</table></div>`}
+    if(mode=='list'){const rows=u.v.map((w,j)=>[w,j]).filter(([w,j])=>flt=='all'||(flt=='core')==(j<u.core));if(az)rows.sort((x,y)=>x[0][0].replace(/^(a|an) /,'').localeCompare(y[0][0].replace(/^(a|an) /,'')));
+      body=`<div class="row"><button id="az">${az?'Book order':'Sort A–Z'}</button>${[['all','All ('+u.v.length+')'],['core','Book vocabulary ('+u.core+')'],['more','More words ('+(u.v.length-u.core)+')']].map(([k,l])=>`<button data-f="${k}" class="${flt==k?'primary':''}">${l}</button>`).join('')}</div><div style="overflow-x:auto"><table class="wl"><tr><th>#</th><th>Word / phrase</th><th>Phonetics</th><th>Part of speech</th><th>Vietnamese</th><th><span class="sr">Listen</span></th></tr>${rows.map(([w,j],n)=>{const p=(PH[w[0]]||'|').split('|');return `<tr><td>${n+1}</td><td><b>${esc(w[0])}</b>${j>=u.core?' <span class="tag">more</span>':''}</td><td class="ipa">${esc(p[0])}</td><td>${POS[p[1]]||''}</td><td>${esc(w[1])}</td><td><button data-sp="${j}" aria-label="Listen to ${esc(w[0])}">🔊</button></td></tr>`}).join('')}</table></div>`}
     else if(mode=='card')body=`<p class="sub">Card ${i+1}/${order.length}. Learned: ${known().length}/${u.v.length}</p>${bar(known().length/u.v.length)}<div class="flash" id="fc"><div><div class="face"><div>${esc(w[0])}<br><small class="ipa">${esc((PH[w[0]]||'').split('|')[0])}</small></div></div><div class="face back">${esc(w[1])}</div></div></div><div class="row"><button id="flip">Flip</button><button id="say">Listen</button><button id="no">Still learning</button><button class="primary" id="yes">I know it</button><button id="shuf">Shuffle</button></div>`;
     else body=`<p>Type the English word for:</p><h2>${esc(w[1])}</h2><input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Answer"><div class="row"><button class="primary" id="chk">Check</button><button id="skip">Another word</button></div><p class="msg" id="fb" role="status"></p>`;
     el.innerHTML=head(u,'vocab')+bar2()+body;
     el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;i=0;order=[...u.v.keys()];draw()});
-    if(mode=='list'){const az2=$('#az');if(az2)az2.onclick=()=>{az=!az;draw()};el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>speak(u.v[b.dataset.sp][0]))}
+    if(mode=='list'){el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{flt=b.dataset.f;draw()});const az2=$('#az');if(az2)az2.onclick=()=>{az=!az;draw()};el.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>speak(u.v[b.dataset.sp][0]))}
     if(mode=='card'){const next=()=>{i=(i+1)%order.length;draw()};
       $('#fc').onclick=$('#flip').onclick=()=>$('#fc').classList.toggle('flip');$('#say').onclick=()=>speak(w[0]);
       $('#yes').onclick=()=>{setK([...new Set([...known(),order[i]])]);next()};$('#no').onclick=()=>{setK(known().filter(x=>x!=order[i]));next()};$('#shuf').onclick=()=>{order.sort(()=>Math.random()-.5);i=0;draw()}}
